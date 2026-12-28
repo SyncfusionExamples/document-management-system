@@ -71,6 +71,7 @@
 .poc-nav-links {
   display: grid;
   width: 100%;
+  min-width: 0;
   gap: 12px;
 }
 
@@ -82,6 +83,7 @@
   justify-content: center;
   gap: 7px;
   width: 100%;
+  min-width: 0;
   padding: 8px 4px;
   text-align: center;
   border: 0;
@@ -563,7 +565,7 @@
 
 .library-panel {
   min-width: 0;
-  height: 620px;
+  height: max(620px, calc(100vh - 280px));
   border: 1px solid #dce6f4;
   border-radius: 12px;
   background: #fff;
