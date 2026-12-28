@@ -143,7 +143,7 @@
                   [allowSelection]="true"
                   [selectionSettings]="folderSelectionSettings"
                   [selectedRowIndex]="folderSelectedRowIndex"
-                  [height]="505"
+                  height="100%"
                   (rowSelected)="selectFolderRow($event)"
                   (expanded)="trackExpandedFolder($event)"
                   (collapsed)="trackCollapsedFolder($event)"
@@ -211,7 +211,7 @@
                     [allowSelection]="true"
                     [selectionSettings]="{ type: 'Multiple', checkboxOnly: true }"
                     [filterSettings]="{ type: 'Menu' }"
-                    [height]="455"
+                    height="100%"
                     (dataBound)="documentGridDataBound()"
                     (rowSelected)="selectDocumentRow($event)"
                   >
