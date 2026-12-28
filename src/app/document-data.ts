@@ -31,7 +31,7 @@ export const DOCUMENT_FOLDERS: Folder[] = [
   { id: 'company', name: 'All documents', parentId: null },
   { id: 'finance', name: 'Finance', parentId: 'company' },
   { id: 'invoices', name: 'Invoices', parentId: 'finance' },
-  { id: 'budgets', name: 'Budgets & Forecasts', parentId: 'finance' },
+  { id: 'budgets', name: 'Budgets', parentId: 'finance' },
   { id: 'hr', name: 'Human Resources', parentId: 'company' },
   { id: 'policies', name: 'Policies', parentId: 'hr' },
   { id: 'recruiting', name: 'Recruiting', parentId: 'hr' },
