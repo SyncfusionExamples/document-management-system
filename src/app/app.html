@@ -1,0 +1,366 @@
+<div class="poc-shell">
+  <aside class="poc-nav" aria-label="Main navigation">
+    <a
+      class="poc-brand-mark"
+      href="#library"
+      aria-label="Document Hub"
+      (click)="$event.preventDefault(); setView('library')"
+    >
+      <span class="brand-folder" aria-hidden="true"></span>
+    </a>
+    <nav class="poc-nav-links">
+      <button
+        type="button"
+        [class.poc-nav-link--active]="activeView === 'library'"
+        [attr.aria-current]="activeView === 'library' ? 'page' : null"
+        (click)="setView('library')"
+      >
+        <span class="nav-glyph nav-glyph--folder" aria-hidden="true"></span>
+        Library
+      </button>
+      <button
+        type="button"
+        [class.poc-nav-link--active]="activeView === 'components'"
+        [attr.aria-current]="activeView === 'components' ? 'page' : null"
+        (click)="setView('components')"
+      >
+        <span class="nav-glyph nav-glyph--map" aria-hidden="true"></span>
+        Components
+      </button>
+    </nav>
+    <div class="poc-nav-bottom">
+      <span class="nav-user-avatar" aria-label="Michael Carter">MC</span>
+    </div>
+  </aside>
+
+  <div class="poc-main">
+    <header class="poc-header">
+      <div class="header-title">
+        <p>DOCUMENT HUB <span>/</span> NORTHSTAR STUDIO</p>
+        <h1>{{ pageTitle }}</h1>
+      </div>
+      @if (activeView === 'library') {
+        <label class="poc-search">
+          <span class="search-glyph" aria-hidden="true"></span>
+          <input
+            type="search"
+            aria-label="Search documents"
+            placeholder="Search by name, number or owner"
+            [value]="searchText"
+            (input)="updateSearch($any($event.target).value)"
+          />
+          <kbd>⌘ K</kbd>
+        </label>
+      }
+      <div class="header-actions">
+        @if (activeView === 'library') {
+          <button
+            type="button"
+            class="button button-primary"
+            [attr.aria-expanded]="uploadPanelOpen"
+            (click)="toggleUploadPanel()"
+          >
+            <span aria-hidden="true">＋</span> Upload
+          </button>
+        }
+        <span class="header-user">Michael Carter <span>MC</span></span>
+      </div>
+    </header>
+
+    <div class="poc-breadcrumb-row">
+      <ejs-breadcrumb
+        [items]="breadcrumbItems"
+        [enableNavigation]="false"
+        [maxItems]="4"
+        overflowMode="Menu"
+      ></ejs-breadcrumb>
+      <span class="breadcrumb-note">Workspace changes are local to this demo</span>
+    </div>
+
+    <main class="poc-content">
+      <div class="page-intro">
+        <p>{{ pageSubtitle }}</p>
+        @if (activeView === 'library') {
+          <div class="library-summary">
+            <span class="summary-dot" aria-hidden="true"></span>
+            <strong>{{ visibleDocuments.length }}</strong>
+            <span>documents in {{ visibleFolderLabel }}</span>
+          </div>
+        }
+      </div>
+
+      @switch (activeView) {
+        @case ('library') {
+          @if (uploadPanelOpen) {
+            <section class="upload-panel" aria-label="Upload files">
+              <div class="upload-copy">
+                <span class="upload-symbol" aria-hidden="true">↑</span>
+                <div>
+                  <h2>Add documents to {{ visibleFolderLabel }}</h2>
+                  <p>Files are added as local drafts; no server upload is configured.</p>
+                </div>
+              </div>
+              <div id="poc-upload-dropzone" class="upload-dropzone">
+                <span class="upload-cloud" aria-hidden="true">⇧</span>
+                <strong>Drop files here</strong>
+                <span>or choose files · PDF, Word, Excel, PNG, TXT</span>
+              </div>
+              <ejs-uploader
+                #uploader
+                cssClass="poc-uploader"
+                [allowedExtensions]="allowedUploadExtensions"
+                [autoUpload]="false"
+                [multiple]="true"
+                [showFileList]="false"
+                [dropArea]="'#poc-upload-dropzone'"
+                (selected)="onFilesSelected($event)"
+              ></ejs-uploader>
+            </section>
+          }
+
+          <div class="library-layout">
+            <section class="split-pane library-panel folder-pane" aria-label="Folders">
+              <div class="pane-heading">
+                <div>
+                  <h2>Folders</h2>
+                  <p>{{ folders.length }} locations</p>
+                </div>
+                <button
+                  type="button"
+                  class="folder-expand-all"
+                  (click)="toggleFolderTreeExpansion()"
+                >{{ folderTreeFullyExpanded ? 'Collapse All' : 'Expand All' }}</button>
+              </div>
+              <div class="folder-tree-grid">
+                <ejs-treegrid
+                  aria-label="Folder hierarchy with file counts and sizes"
+                  [dataSource]="folderRows"
+                  idMapping="id"
+                  parentIdMapping="parentId"
+                  hasChildMapping="hasChildren"
+                  expandStateMapping="expanded"
+                  [treeColumnIndex]="0"
+                  [allowSelection]="true"
+                  [selectionSettings]="folderSelectionSettings"
+                  [selectedRowIndex]="folderSelectedRowIndex"
+                  [height]="505"
+                  (rowSelected)="selectFolderRow($event)"
+                  (expanded)="trackExpandedFolder($event)"
+                  (collapsed)="trackCollapsedFolder($event)"
+                >
+                  <e-columns>
+                    <e-column field="name" headerText="Name" width="175">
+                      <ng-template #template let-folder>
+                        <span class="folder-name-cell">
+                          <span class="small-folder-icon" aria-hidden="true"></span>
+                          <span class="folder-name-label" [title]="folder.name">{{ folder.name }}</span>
+                        </span>
+                      </ng-template>
+                    </e-column>
+                    <e-column field="fileCount" headerText="Files" width="62" textAlign="Right"></e-column>
+                    <e-column field="sizeBytes" headerText="Size" width="76" textAlign="Right">
+                      <ng-template #template let-folder>
+                        <span class="folder-size-cell">{{ formatSize(folder.sizeBytes) }}</span>
+                      </ng-template>
+                    </e-column>
+                  </e-columns>
+                </ejs-treegrid>
+              </div>
+            </section>
+
+            <section class="split-pane library-panel document-pane" aria-label="Document list">
+              <div class="pane-heading document-pane-heading">
+                <div>
+                  <h2>{{ visibleFolderLabel }}</h2>
+                  <p>Sort, filter, select, or download documents</p>
+                </div>
+                <span class="document-count">{{ visibleDocuments.length }} items</span>
+              </div>
+              <section class="stage-filter" aria-label="Filter documents by stage">
+                <div class="stage-filter-label"><span>Filter by stage</span></div>
+                <ejs-chiplist
+                  id="stage-filters"
+                  selection="Single"
+                  [selectedChips]="selectedStageIndex"
+                  (click)="selectStage($event)"
+                >
+                  <e-chips>
+                    @for (stage of stageOptions; track stage) {
+                      <e-chip [text]="stage"></e-chip>
+                    }
+                  </e-chips>
+                </ejs-chiplist>
+              </section>
+              <div id="library-grid-surface" class="document-grid-surface">
+                @if (visibleDocuments.length === 0) {
+                  <div class="empty-documents">
+                    <span aria-hidden="true">⌕</span>
+                    <strong>No matching documents</strong>
+                    <p>Clear the search or choose another stage.</p>
+                  </div>
+                } @else {
+                  <ejs-grid
+                    #documentGrid
+                    id="document-grid"
+                    aria-label="Document list"
+                    [dataSource]="visibleDocuments"
+                    [allowPaging]="true"
+                    [pageSettings]="pageSettings"
+                    [allowSorting]="true"
+                    [allowFiltering]="true"
+                    [allowSelection]="true"
+                    [selectionSettings]="{ type: 'Multiple', checkboxOnly: true }"
+                    [filterSettings]="{ type: 'Menu' }"
+                    [height]="455"
+                    (dataBound)="documentGridDataBound()"
+                    (rowSelected)="selectDocumentRow($event)"
+                  >
+                    <e-columns>
+                      <e-column field="name" headerText="Document" width="250" [allowFiltering]="false">
+                        <ng-template #template let-document>
+                          <div class="document-name-cell">
+                            <span
+                              class="file-type"
+                              [ngClass]="extensionClass(document.extension)"
+                              aria-hidden="true"
+                            >{{ document.extension }}</span>
+                            <button
+                              type="button"
+                              class="plain-link document-title"
+                              [class.document-title--selected]="selectedDocument?.id === document.id"
+                              [attr.aria-pressed]="selectedDocument?.id === document.id"
+                              (click)="selectDocument(document, $event)"
+                            >{{ document.name }}</button>
+                          </div>
+                        </ng-template>
+                      </e-column>
+                      <e-column field="status" headerText="Stage" width="104" [allowFiltering]="false">
+                        <ng-template #template let-document>
+                          <span class="stage-badge" [ngClass]="'stage-badge--' + stageFor(document).toLocaleLowerCase().replace(' ', '-')">
+                            {{ stageFor(document) }}
+                          </span>
+                        </ng-template>
+                      </e-column>
+                      <e-column field="owner" headerText="Owner" width="120" [allowFiltering]="false">
+                        <ng-template #template let-document>
+                          <span class="owner-cell">
+                            <span class="owner-avatar">{{ initials(document.owner) }}</span>
+                            {{ document.owner }}
+                          </span>
+                        </ng-template>
+                      </e-column>
+                      <e-column field="modifiedAt" headerText="Changed" width="105" [allowFiltering]="false">
+                        <ng-template #template let-document>{{ formatDate(document.modifiedAt) }}</ng-template>
+                      </e-column>
+                    </e-columns>
+                  </ejs-grid>
+                }
+              </div>
+            </section>
+
+            <aside class="split-pane library-panel details-pane" aria-label="Selected document details">
+              @if (selectedDocument; as document) {
+                <div
+                  class="document-art"
+                  [ngClass]="'document-art--' + document.extension"
+                  aria-hidden="true"
+                >
+                  <div class="document-art-sheet">
+                    <span class="document-art-type">{{ document.extension }}</span>
+                    <span class="document-art-line document-art-line--strong"></span>
+                    <span class="document-art-line"></span>
+                    <span class="document-art-line document-art-line--short"></span>
+                    <span class="document-art-rule"></span>
+                    <span class="document-art-line"></span>
+                    <span class="document-art-line document-art-line--medium"></span>
+                  </div>
+                </div>
+                <div class="document-details">
+                  <h2>{{ document.name }}</h2>
+                  <span
+                    class="stage-badge"
+                    [ngClass]="'stage-badge--' + stageFor(document).toLocaleLowerCase().replace(' ', '-')"
+                  >{{ stageFor(document) }}</span>
+                  <div class="document-metadata">
+                    <h3>Document details</h3>
+                    <dl>
+                      <div><dt>Folder</dt><dd>{{ folderLabel(document.folderId) }}</dd></div>
+                      <div>
+                        <dt>Owner</dt>
+                        <dd>
+                          <span class="owner-cell">
+                            <span class="owner-avatar">{{ initials(document.owner) }}</span>
+                            {{ document.owner }}
+                          </span>
+                        </dd>
+                      </div>
+                      <div><dt>Modified</dt><dd>{{ formatDate(document.modifiedAt) }}</dd></div>
+                      <div><dt>Size</dt><dd>{{ formatSize(document.sizeBytes) }}</dd></div>
+                      <div><dt>File status</dt><dd>{{ document.status }}</dd></div>
+                    </dl>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="details-download-button"
+                  [disabled]="downloadingIds().has(document.id)"
+                  [attr.aria-label]="'Download ' + document.name"
+                  (click)="downloadDocument(document, $event)"
+                >
+                  <span class="details-download-icon" aria-hidden="true">↓</span>
+                  {{ downloadingIds().has(document.id) ? 'Downloading…' : 'Download file' }}
+                </button>
+              } @else {
+                <div class="details-empty">
+                  <span aria-hidden="true">▤</span>
+                  <strong>No document selected</strong>
+                  <p>Select a document from the list to see its details.</p>
+                </div>
+              }
+            </aside>
+          </div>
+        }
+
+        @case ('components') {
+          <section class="surface-card component-map-card">
+            <div class="card-title-row component-map-title">
+              <div>
+                <span class="section-kicker">IMPLEMENTATION GUIDE</span>
+                <h2>Syncfusion Angular component map</h2>
+                <p>Primary data views and supporting controls used throughout this POC.</p>
+              </div>
+              <span class="component-map-mark" aria-hidden="true">SF</span>
+            </div>
+            <div class="component-table-wrap">
+              <table class="component-table">
+                <thead>
+                  <tr><th>Area</th><th>Component</th><th>Features</th></tr>
+                </thead>
+                <tbody>
+                  @for (item of componentMap; track item.area) {
+                    <tr>
+                      <td>{{ item.area }}</td>
+                      <td><code>{{ item.component }}</code></td>
+                      <td>{{ item.features }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="map-footnote">The folder hierarchy is local demo data. Remote child loading and persisted file operations need a connected backend.</p>
+          </section>
+        }
+      }
+    </main>
+  </div>
+
+  <ejs-toast
+    #toast
+    [position]="toastPosition"
+    [showCloseButton]="true"
+    [showProgressBar]="true"
+    [timeOut]="4200"
+    width="360"
+  ></ejs-toast>
+
+</div>

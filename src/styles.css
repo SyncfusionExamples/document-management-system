@@ -1,0 +1,128 @@
+@import '@syncfusion/ej2-material3-theme/styles/base/base.css';
+@import '@syncfusion/ej2-material3-theme/styles/pager/pager-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/grid/grid-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/toolbar/toolbar-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/treegrid/treegrid.css';
+@import '@syncfusion/ej2-material3-theme/styles/button/button-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/chips/chips-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/uploader/uploader-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/breadcrumb/breadcrumb-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/toast/toast-lite.css';
+@import './app/app.css';
+
+:root {
+  color-scheme: light;
+  font-family:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #f7f8fb;
+}
+
+app-root {
+  display: block;
+  min-height: 100vh;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+.e-grid,
+.e-treegrid {
+  border: 0 !important;
+  color: #5b687c;
+  font-family: inherit !important;
+}
+
+.e-grid .e-gridheader,
+.e-treegrid .e-gridheader {
+  border: 0;
+  border-bottom: 1px solid #edf0f4;
+  background: #fafbfd;
+}
+
+.e-grid .e-headercell,
+.e-treegrid .e-headercell {
+  height: 39px;
+  color: #9aa4b2;
+  background: #fafbfd;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.55px;
+}
+
+.e-grid .e-headercelldiv,
+.e-treegrid .e-headercelldiv {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.e-grid .e-rowcell,
+.e-treegrid .e-rowcell {
+  height: 55px;
+  border-color: #f0f2f6;
+  color: #65738a;
+  font-size: 10px;
+}
+
+.e-grid .e-row:hover .e-rowcell,
+.e-treegrid .e-row:hover .e-rowcell {
+  background: #f8faff;
+}
+
+.e-grid .e-selectionbackground,
+.e-treegrid .e-selectionbackground {
+  background: #f0f6ff !important;
+}
+
+.e-grid .e-pager,
+.e-treegrid .e-pager {
+  border: 0;
+  border-top: 1px solid #edf0f4;
+  background: #fff;
+  color: #7f8b9c;
+  font-family: inherit;
+}
+
+.e-grid .e-pager .e-numericitem,
+.e-grid .e-pager .e-pagercontainer,
+.e-grid .e-pager .e-icons {
+  font-size: 9px;
+}
+
+.e-grid .e-pager .e-currentitem {
+  border-radius: 5px;
+  background: #eef4ff;
+  color: #3475d8;
+}
+
+.e-grid .e-focused:not(.e-focus),
+.e-treegrid .e-focused:not(.e-focus) {
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .e-grid .e-rowcell,
+  .e-treegrid .e-rowcell {
+    height: 52px;
+  }
+}
