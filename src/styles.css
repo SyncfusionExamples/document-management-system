@@ -8,6 +8,11 @@
 @import '@syncfusion/ej2-material3-theme/styles/uploader/uploader-lite.css';
 @import '@syncfusion/ej2-material3-theme/styles/breadcrumb/breadcrumb-lite.css';
 @import '@syncfusion/ej2-material3-theme/styles/toast/toast-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/document-editor/index.css';
+@import '@syncfusion/ej2-material3-theme/styles/document-editor-container/index.css';
+@import '@syncfusion/ej2-material3-theme/styles/pdfviewer/index.css';
+@import '@syncfusion/ej2-material3-theme/styles/spreadsheet/index.css';
+@import '@syncfusion/ej2-material3-theme/styles/image-editor/index.css';
 @import './app/app.css';
 
 :root {

@@ -5,6 +5,10 @@ import {
   ViewChild,
 } from '@angular/core';
 import {
+  ButtonModule,
+  ChipListModule,
+} from '@syncfusion/ej2-angular-buttons';
+import {
   FilterService,
   GridComponent,
   GridModule,
@@ -13,17 +17,43 @@ import {
   SortService,
 } from '@syncfusion/ej2-angular-grids';
 import {
-  ChipListModule,
-} from '@syncfusion/ej2-angular-buttons';
-import {
   UploaderComponent,
   UploaderModule,
 } from '@syncfusion/ej2-angular-inputs';
 import { BreadcrumbModule } from '@syncfusion/ej2-angular-navigations';
 import {
+  DocumentEditorContainerComponent,
+  DocumentEditorContainerModule,
+  ToolbarService,
+} from '@syncfusion/ej2-angular-documenteditor';
+import {
   ToastComponent,
   ToastModule,
 } from '@syncfusion/ej2-angular-notifications';
+import {
+  AnnotationService,
+  BookmarkViewService,
+  FormDesignerService,
+  FormFieldsService,
+  LinkAnnotationService,
+  MagnificationService,
+  NavigationService,
+  PdfViewerComponent,
+  PdfViewerModule,
+  PrintService,
+  TextSearchService,
+  TextSelectionService,
+  ThumbnailViewService,
+  ToolbarService as PdfToolbarService,
+} from '@syncfusion/ej2-angular-pdfviewer';
+import {
+  SpreadsheetComponent,
+  SpreadsheetModule,
+} from '@syncfusion/ej2-angular-spreadsheet';
+import {
+  ImageEditorComponent,
+  ImageEditorModule,
+} from '@syncfusion/ej2-angular-image-editor';
 import { TreeGridModule } from '@syncfusion/ej2-angular-treegrid';
 import {
   DEMO_ASSET_BY_EXTENSION,
@@ -69,18 +99,36 @@ const STAGE_OPTIONS: StageFilter[] = [
 @Component({
   imports: [
     BreadcrumbModule,
+    ButtonModule,
     ChipListModule,
     CommonModule,
+    DocumentEditorContainerModule,
+    PdfViewerModule,
+    SpreadsheetModule,
+    ImageEditorModule,
     GridModule,
     ToastModule,
     TreeGridModule,
     UploaderModule,
   ],
   providers: [
+    AnnotationService,
+    BookmarkViewService,
     FilterService,
+    FormDesignerService,
+    FormFieldsService,
+    LinkAnnotationService,
+    MagnificationService,
+    NavigationService,
     PageService,
+    PdfToolbarService,
+    PrintService,
     SelectionService,
     SortService,
+    TextSearchService,
+    TextSelectionService,
+    ThumbnailViewService,
+    ToolbarService,
   ],
   selector: 'app-root',
   templateUrl: './app.html',
@@ -109,8 +157,28 @@ export class App {
     },
     {
       area: 'Path, feedback and row actions',
-      component: 'Breadcrumb + Toast',
-      features: 'Folder path, operation messages and document downloads',
+      component: 'Breadcrumb + Toast + Button',
+      features: 'Folder path, operation messages, file viewing and document downloads',
+    },
+    {
+      area: 'Word and text editing',
+      component: 'DocumentEditorContainer',
+      features: 'Client-side DOCX and TXT viewing and editing with toolbar',
+    },
+    {
+      area: 'PDF viewing',
+      component: 'PdfViewer',
+      features: 'Standalone PDF rendering with toolbar, search, annotations and print',
+    },
+    {
+      area: 'Spreadsheet editing',
+      component: 'Spreadsheet',
+      features: 'Excel (.xlsx) viewing and editing with ribbon, open and save support',
+    },
+    {
+      area: 'Image editing',
+      component: 'ImageEditor',
+      features: 'PNG viewing, cropping, annotations, transforms and filters',
     },
   ];
   protected readonly pageTitles: Record<AppView, string> = {
@@ -143,6 +211,22 @@ export class App {
   protected folderSelectedRowIndex = 0;
   protected uploadPanelOpen = false;
   protected readonly downloadingIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly documentEditorServiceUrl =
+    'https://document.syncfusion.com/web-services/docx-editor/api/documenteditor/';
+  protected readonly documentEditorSettings = { useClientSideImport: true };
+  protected readonly spreadsheetOpenUrl =
+    'https://document.syncfusion.com/web-services/spreadsheet-editor/api/spreadsheet/open';
+  protected readonly spreadsheetSaveUrl =
+    'https://document.syncfusion.com/web-services/spreadsheet-editor/api/spreadsheet/save';
+  protected readonly pdfResourceUrl =
+    'https://cdn.syncfusion.com/ej2/36.1.28/dist/ej2-pdfviewer-lib';
+  protected readonly editorOpen = signal(false);
+  protected readonly editorKind = signal<'word' | 'pdf' | 'sheet' | 'image'>('word');
+  protected readonly editorLoading = signal(false);
+  protected readonly editorTitle = signal('');
+  protected readonly pdfDocumentPath = signal('');
+  private pendingSheetFile: File | null = null;
+  private pendingImageDataUrl: string | null = null;
 
   private draftDocuments: DocumentRecord[] = [];
   private readonly localFiles = new Map<string, File>();
@@ -155,6 +239,14 @@ export class App {
   private uploader?: UploaderComponent;
   @ViewChild('documentGrid')
   private documentGrid?: GridComponent;
+  @ViewChild('documentEditorContainer')
+  private documentEditorContainer?: DocumentEditorContainerComponent;
+  @ViewChild('pdfViewer')
+  private pdfViewer?: PdfViewerComponent;
+  @ViewChild('spreadsheet')
+  private spreadsheet?: SpreadsheetComponent;
+  @ViewChild('imageEditor')
+  private imageEditor?: ImageEditorComponent;
 
   constructor() {
     this.refreshLibrary();
@@ -287,6 +379,142 @@ export class App {
   protected selectDocument(document: DocumentRecord, event?: Event): void {
     event?.stopPropagation();
     this.selectedDocument = document;
+  }
+
+  protected async viewDocument(document: DocumentRecord, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    this.editorTitle.set(document.name);
+    this.editorOpen.set(true);
+    this.editorLoading.set(true);
+    const kind = this.editorKindFor(document.extension);
+    this.editorKind.set(kind ?? 'word');
+
+    try {
+      const blob = await this.loadDocumentBlob(document);
+      if (!this.editorOpen()) return;
+
+      switch (kind) {
+        case 'word': {
+          const editor = this.documentEditorContainer?.documentEditor;
+          if (!editor) throw new Error('The Syncfusion Document Editor is not ready.');
+          await editor.openAsync(new File([blob], document.name, { type: blob.type }));
+          break;
+        }
+        case 'pdf': {
+          const dataUrl = await this.blobToDataUrl(blob);
+          this.pdfDocumentPath.set(dataUrl);
+          if (this.pdfViewer) {
+            this.pdfViewer.downloadFileName = document.name;
+          }
+          break;
+        }
+        case 'sheet': {
+          const file = new File([blob], document.name, { type: blob.type });
+          this.pendingSheetFile = file;
+          if (this.spreadsheet) {
+            this.spreadsheet.open({ file });
+            this.pendingSheetFile = null;
+          }
+          break;
+        }
+        case 'image': {
+          const dataUrl = await this.blobToDataUrl(blob);
+          this.pendingImageDataUrl = dataUrl;
+          if (this.imageEditor) {
+            this.imageEditor.open(dataUrl);
+            this.pendingImageDataUrl = null;
+          }
+          break;
+        }
+        default:
+          throw new Error(`Preview is not supported for .${document.extension} files.`);
+      }
+    } catch (error) {
+      console.error(`Unable to open ${document.name}.`, error);
+      this.showNotice(
+        `Could not open ${document.name} in the Syncfusion viewer.`,
+        'error',
+      );
+      this.editorOpen.set(false);
+    } finally {
+      this.editorLoading.set(false);
+    }
+  }
+
+  protected editorContainerCreated(): void {
+    // Document Editor opens in editable mode by default.
+  }
+
+  protected pdfViewerCreated(): void {
+    const path = this.pdfDocumentPath();
+    if (this.pdfViewer) {
+      this.pdfViewer.downloadFileName = this.editorTitle();
+      if (path) {
+        this.pdfViewer.load(path, '');
+      }
+    }
+  }
+
+  protected spreadsheetCreated(): void {
+    if (this.pendingSheetFile && this.spreadsheet) {
+      this.spreadsheet.open({ file: this.pendingSheetFile });
+      this.pendingSheetFile = null;
+    }
+  }
+
+  protected imageEditorCreated(): void {
+    if (this.pendingImageDataUrl && this.imageEditor) {
+      this.imageEditor.open(this.pendingImageDataUrl);
+      this.pendingImageDataUrl = null;
+    }
+  }
+
+  protected closeEditor(): void {
+    this.editorOpen.set(false);
+    this.editorLoading.set(false);
+    this.pdfDocumentPath.set('');
+    this.pendingSheetFile = null;
+    this.pendingImageDataUrl = null;
+  }
+
+  private editorKindFor(extension: DocumentExtension): 'word' | 'pdf' | 'sheet' | 'image' | null {
+    switch (extension) {
+      case 'docx':
+      case 'txt':
+        return 'word';
+      case 'pdf':
+        return 'pdf';
+      case 'xlsx':
+        return 'sheet';
+      case 'png':
+        return 'image';
+      default:
+        return null;
+    }
+  }
+
+  private async loadDocumentBlob(document: DocumentRecord): Promise<Blob> {
+    const localFile = this.localFiles.get(document.id);
+    if (localFile) return localFile;
+
+    const assetPath = this.downloadAssets[document.id];
+    if (!assetPath) throw new Error(`No bundled asset is mapped for ${document.id}.`);
+    const response = await fetch(assetPath);
+    if (!response.ok) {
+      throw new Error(`Sample file request failed with status ${response.status}.`);
+    }
+    const blob = await response.blob();
+    if (blob.size === 0) throw new Error('The sample file is empty.');
+    return blob;
+  }
+
+  private blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
   }
 
   protected async downloadDocument(
@@ -540,4 +768,3 @@ function supportedExtension(name: string): DocumentExtension | null {
   if (extension === 'xls') return 'xlsx';
   return null;
 }
-
