@@ -300,16 +300,30 @@
                     </dl>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  class="details-download-button"
-                  [disabled]="downloadingIds().has(document.id)"
-                  [attr.aria-label]="'Download ' + document.name"
-                  (click)="downloadDocument(document, $event)"
-                >
-                  <span class="details-download-icon" aria-hidden="true">↓</span>
-                  {{ downloadingIds().has(document.id) ? 'Downloading…' : 'Download file' }}
-                </button>
+                <div class="details-actions">
+                  <button
+                    ejs-button
+                    type="button"
+                    cssClass="e-outline"
+                    class="details-view-button"
+                    [attr.aria-label]="'View ' + document.name"
+                    (click)="viewDocument(document, $event)"
+                  >
+                    <span class="details-view-icon" aria-hidden="true">◉</span>
+                    View file
+                  </button>
+                  <button
+                    ejs-button
+                    type="button"
+                    class="details-download-button"
+                    [disabled]="downloadingIds().has(document.id)"
+                    [attr.aria-label]="'Download ' + document.name"
+                    (click)="downloadDocument(document, $event)"
+                  >
+                    <span class="details-download-icon" aria-hidden="true">↓</span>
+                    {{ downloadingIds().has(document.id) ? 'Downloading…' : 'Download file' }}
+                  </button>
+                </div>
               } @else {
                 <div class="details-empty">
                   <span aria-hidden="true">▤</span>
@@ -353,6 +367,60 @@
       }
     </main>
   </div>
+
+  @if (editorOpen()) {
+    <section class="document-editor-overlay" aria-label="Document editor">
+      <header class="document-editor-header">
+        <strong>{{ editorTitle() }}</strong>
+        <button ejs-button type="button" cssClass="e-outline" (click)="closeEditor()">Close</button>
+      </header>
+      @if (editorLoading()) {
+        <div class="document-editor-loading" role="status">Opening document…</div>
+      }
+      @switch (editorKind()) {
+        @case ('word') {
+          <ejs-documenteditorcontainer
+            #documentEditorContainer
+            [serviceUrl]="documentEditorServiceUrl"
+            [documentEditorSettings]="documentEditorSettings"
+            [enableToolbar]="true"
+            height="calc(100vh - 70px)"
+            (created)="editorContainerCreated()"
+          ></ejs-documenteditorcontainer>
+        }
+        @case ('pdf') {
+          <ejs-pdfviewer
+            #pdfViewer
+            [documentPath]="pdfDocumentPath()"
+            [downloadFileName]="editorTitle()"
+            [resourceUrl]="pdfResourceUrl"
+            [enableToolbar]="true"
+            height="calc(100vh - 70px)"
+            (created)="pdfViewerCreated()"
+          ></ejs-pdfviewer>
+        }
+        @case ('sheet') {
+          <ejs-spreadsheet
+            #spreadsheet
+            [openUrl]="spreadsheetOpenUrl"
+            [saveUrl]="spreadsheetSaveUrl"
+            [showRibbon]="true"
+            [allowOpen]="true"
+            [allowSave]="true"
+            height="calc(100vh - 70px)"
+            (created)="spreadsheetCreated()"
+          ></ejs-spreadsheet>
+        }
+        @case ('image') {
+          <ejs-imageeditor
+            #imageEditor
+            height="calc(100vh - 70px)"
+            (created)="imageEditorCreated()"
+          ></ejs-imageeditor>
+        }
+      }
+    </section>
+  }
 
   <ejs-toast
     #toast
